@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Apex Relic | NFT Rocket Case</title>
+    <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
+    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+    <script src="https://unpkg.com/@tonconnect/sdk@latest/dist/tonconnect-sdk.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: #0a0a12;
+            font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+            color: #ecedee;
+            overflow-x: hidden;
+        }
+        :root {
+            --tg-bg: var(--tg-theme-bg-color, #0a0a12);
+            --tg-button: #6e4aff;
+        }
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--tg-bg);
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: rgba(10, 10, 18, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid rgba(110, 74, 255, 0.3);
+        }
+        .logo h1 {
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, #bf9eff, #6e4aff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .wallet-card {
+            background: #1c1c24;
+            padding: 6px 14px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(110, 74, 255, 0.5);
+            cursor: pointer;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            max-width: 480px;
+            width: 100%;
+            background: rgba(16, 16, 24, 0.98);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 16px;
+            border-top: 1px solid rgba(110, 74, 255, 0.2);
+            z-index: 200;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            color: #8e8e9e;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+        .nav-item i { font-size: 1.4rem; }
+        .nav-item.active { color: #bf9eff; }
+        .section { display: none; padding: 20px; animation: fadeIn 0.3s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Кейсы анимация */
+        .case-container {
+            perspective: 800px;
+            margin: 20px 0;
+        }
+        .case-3d {
+            background: linear-gradient(145deg, #2a2a3c, #12121c);
+            border-radius: 32px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(110, 74, 255, 0.5);
+        }
+        .case-3d:active { transform: scale(0.97); }
+        .case-icon {
+            font-size: 4rem;
+            animation: float 2s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .opening-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            backdrop-filter: blur(12px);
+        }
+        .nft-reveal {
+            background: linear-gradient(135deg, #6e4aff, #a855f7);
+            border-radius: 48px;
+            padding: 20px;
+            animation: revealPop 0.6s cubic-bezier(0.34, 1.2, 0.64, 1);
+        }
+        @keyframes revealPop {
+            0% { transform: scale(0.2) rotate(-10deg); opacity: 0; }
+            80% { transform: scale(1.05); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        
+        /* Canvas Rocket + Bear */
+        .game-canvas {
+            width: 100%;
+            background: linear-gradient(180deg, #0a0f1e 0%, #1a0f2e 100%);
+            border-radius: 48px;
+            margin: 16px 0;
+            box-shadow: 0 0 20px rgba(110, 74, 255, 0.3);
+            cursor: pointer;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            background: transparent;
+            border-radius: 48px;
+            display: block;
+        }
+        .multiplier-badge {
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            background: #00000066;
+            backdrop-filter: blur(4px);
+            border-radius: 60px;
+            padding: 8px;
+            margin-top: 8px;
+        }
+        .btn-game {
+            background: linear-gradient(135deg, #6e4aff, #4a2fb0);
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            color: white;
+            font-weight: bold;
+            width: 100%;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+        .nft-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .nft-card {
+            background: #1c1c24;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid #6e4aff44;
+        }
+        .nft-card img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 20px;
+            right: 20px;
+            background: #2e2e3e;
+            text-align: center;
+            padding: 12px;
+            border-radius: 60px;
+            z-index: 300;
+            transition: 0.2s;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <div class="logo"><h1>🐻 APEX RELIC</h1></div>
+        <div class="wallet-card" id="walletButton">
+            <i class="fa-brands fa-ton"></i>
+            <span id="walletStatus">Подключить TON</span>
+        </div>
+    </div>
+    <div class="bottom-nav">
+        <button class="nav-item active" data-section="home"><i class="fa-solid fa-rocket"></i><span>Ракетка</span></button>
+        <button class="nav-item" data-section="cases"><i class="fa-solid fa-cube"></i><span>Кейсы NFT</span></button>
+        <button class="nav-item" data-section="inventory"><i class="fa-solid fa-gift"></i><span>Мои NFT</span></button>
+        <button class="nav-item" data-section="profile"><i class="fa-solid fa-user"></i><span>Профиль</span></button>
+    </div>
+
+    <!-- Home / Rocket with Bear -->
+    <div id="home" class="section active">
+        <div style="text-align: center; margin-bottom: 8px;">
+            <span style="background:#6e4aff44; padding:6px 16px; border-radius:60px;">🚀 Медведь-пилот</span>
+        </div>
+        <canvas id="rocketCanvas" width="400" height="400" class="game-canvas" style="width:100%; height:auto; max-width:400px; margin:0 auto; display:block;"></canvas>
+        <div class="multiplier-badge" id="multiplierDisplay">1.00x</div>
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+            <input type="number" id="betAmount" value="0.5" step="0.1" min="0.1" style="flex:1; background:#1e1e2e; border:1px solid #6e4aff; border-radius:60px; padding:12px; color:white;">
+            <button id="startRocketBtn" class="btn-game" style="flex:2;">🚀 Старт</button>
+            <button id="cashoutBtn" class="btn-game" style="background:#10b981; flex:1;" disabled>💰 Забрать</button>
+        </div>
+        <p id="gameStatus" style="margin-top: 12px; color: #facc15; text-align:center;">Медведь в ракете готов к взлёту!</p>
+    </div>
+
+    <!-- Cases with animation -->
+    <div id="cases" class="section">
+        <h3>📦 Открыть кейс с NFT</h3>
+        <div class="case-container" id="caseSelector">
+            <div class="case-3d" data-case-price="2">
+                <div class="case-icon">🎁✨</div>
+                <h3>Standart Case</h3>
+                <p>2 TON</p>
+                <div class="btn-game" style="margin-top: 8px;">Открыть</div>
+            </div>
+            <div class="case-3d" data-case-price="5" style="margin-top: 16px;">
+                <div class="case-icon">💎🔥</div>
+                <h3>Rare Case</h3>
+                <p>5 TON</p>
+                <div class="btn-game" style="margin-top: 8px;">Открыть</div>
+            </div>
+            <div class="case-3d" data-case-price="12" style="margin-top: 16px;">
+                <div class="case-icon">👑⚡</div>
+                <h3>Legendary Case</h3>
+                <p>12 TON</p>
+                <div class="btn-game" style="margin-top: 8px;">Открыть</div>
+            </div>
+        </div>
+        <div id="caseResult" style="margin-top: 20px;"></div>
+    </div>
+
+    <!-- Inventory (Real NFT) -->
+    <div id="inventory" class="section">
+        <h3>🎨 Telegram NFT коллекция</h3>
+        <div id="nftGrid" class="nft-grid"><div class="loading">Подключите кошелёк для загрузки NFT из TON</div></div>
+    </div>
+
+    <!-- Profile -->
+    <div id="profile" class="section">
+        <div style="background:#1c1c24; border-radius: 32px; padding:20px;">
+            <p><strong>🆔 ID:</strong> <span id="tgUserId">—</span></p>
+            <p><strong>👤 Username:</strong> <span id="tgUsername">—</span></p>
+            <p><strong>💎 Кошелёк:</strong> <span id="walletAddressDisplay">не подключён</span></p>
+            <button id="copyRefBtn" class="btn-game" style="margin-top: 16px;">📎 Реферальная ссылка (10%)</button>
+        </div>
+    </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+    // ====================== REAL TON INTEGRATION ======================
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+    
+    let connector = null;
+    let walletAddress = null;
+    const TONAPI_KEY = 'YOUR_TONAPI_KEY'; // ЗАМЕНИТЕ на реальный ключ https://tonapi.io
+    
+    // Crash game + canvas анимация с медведем
+    let rocketActive = false;
+    let rocketInterval = null;
+    let currentMultiplier = 1.00;
+    let crashPoint = 1.5;
+    let currentBet = 0;
+    let animationId = null;
+    let canvas, ctx;
+    let rocketY = 0;
+    let bearMouthOpen = false;
+    let frame = 0;
+    
+    function initCanvas() {
+        canvas = document.getElementById('rocketCanvas');
+        ctx = canvas.getContext('2d');
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        drawRocketAndBear(1.0);
+    }
+    
+    function resizeCanvas() {
+        const container = canvas.parentElement;
+        const width = Math.min(400, container.clientWidth);
+        canvas.width = width;
+        canvas.height = width;
+        drawRocketAndBear(currentMultiplier);
+    }
+    
+    function drawRocketAndBear(multiplier) {
+        if (!ctx) return;
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        
+        // Звёздный фон
+        ctx.fillStyle = '#0a0a20';
+        ctx.fillRect(0, 0, w, h);
+        for(let i=0;i<100;i++) {
+            if(i%2 === 0) continue;
+            ctx.fillStyle = `rgba(255,255,200,${Math.random()*0.5})`;
+            ctx.fillRect(Math.random()*w, Math.random()*h, 2,2);
+        }
+        
+        // Ракета + динамика полёта: высота зависит от множителя
+        const progress = Math.min(1, (multiplier - 1) / 8);
+        rocketY = h - 80 - progress * (h - 120);
+        const rocketX = w/2 - 35;
+        
+        // Корпус ракеты
+        ctx.fillStyle = '#c0c0e0';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#6e4aff';
+        ctx.beginPath();
+        ctx.roundRect(rocketX, rocketY, 70, 90, 20);
+        ctx.fill();
+        ctx.fillStyle = '#ffaa44';
+        ctx.beginPath();
+        ctx.moveTo(rocketX+35, rocketY-25);
+        ctx.lineTo(rocketX+15, rocketY);
+        ctx.lineTo(rocketX+55, rocketY);
+        ctx.fill();
+        
+        // Медведь в иллюминаторе
+        ctx.fillStyle = '#8B5A2B';
+        ctx.beginPath();
+        ctx.ellipse(rocketX+35, rocketY+40, 18, 22, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#f5deb3';
+        ctx.beginPath();
+        ctx.ellipse(rocketX+35, rocketY+38, 12, 14, 0, 0, Math.PI*2);
+        ctx.fill();
+        // Глаза
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(rocketX+28, rocketY+34, 2.5, 0, Math.PI*2);
+        ctx.arc(rocketX+42, rocketY+34, 2.5, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.beginPath();
+        ctx.arc(rocketX+27, rocketY+33, 1, 0, Math.PI*2);
+        ctx.arc(rocketX+41, rocketY+33, 1, 0, Math.PI*2);
+        ctx.fill();
+        // Улыбка / рот (анимация открытия при краше)
+        ctx.beginPath();
+        if (rocketActive && multiplier > crashPoint*0.8) bearMouthOpen = true;
+        if (bearMouthOpen) {
+            ctx.arc(rocketX+35, rocketY+44, 6, 0, Math.PI);
+        } else {
+            ctx.arc(rocketX+35, rocketY+44, 4, 0.1, Math.PI - 0.1);
+        }
+        ctx.fillStyle = '#aa4422';
+        ctx.fill();
+        
+        // Огонь
+        ctx.fillStyle = '#ff6600';
+        for(let i=0;i<8;i++) {
+            ctx.beginPath();
+            ctx.moveTo(rocketX+20 + i*5, rocketY+85);
+            ctx.lineTo(rocketX+30 + i*2, rocketY+95 + Math.sin(Date.now()*0.01 + i)*5);
+            ctx.lineTo(rocketX+45, rocketY+85);
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        // Текст множителя
+        ctx.font = `bold ${Math.floor(w/10)}px "Segoe UI"`;
+        ctx.fillStyle = '#ffdd99';
+        ctx.shadowBlur = 6;
+        ctx.fillText(`${multiplier.toFixed(2)}x`, w-70, 50);
+        ctx.fillStyle = 'white';
+        ctx.font = '14px monospace';
+        ctx.fillText('🐻 МИШКА-КОСМОНАВТ', rocketX, rocketY-10);
+    }
+    
+    // Crash game с canvas обновлением
+    function startRocketGame() {
+        if (rocketActive) { showToast("Игра уже в небе!"); return; }
+        const bet = parseFloat(document.getElementById('betAmount').value);
+        if (isNaN(bet) || bet <= 0 || !walletAddress) { showToast("Ставка >0 и подключите кошелёк"); return; }
+        currentBet = bet;
+        rocketActive = true;
+        currentMultiplier = 1.00;
+        crashPoint = 1 + Math.random() * 12; // от 1 до 13x
+        document.getElementById('multiplierDisplay').innerText = currentMultiplier.toFixed(2)+"x";
+        document.getElementById('startRocketBtn').disabled = true;
+        document.getElementById('cashoutBtn').disabled = false;
+        document.getElementById('gameStatus').innerHTML = "🚀 Медведь взлетает! Жми Забрать до краша...";
+        
+        if (rocketInterval) clearInterval(rocketInterval);
+        rocketInterval = setInterval(() => {
+            if (!rocketActive) return;
+            currentMultiplier += 0.04;
+            document.getElementById('multiplierDisplay').innerText = currentMultiplier.toFixed(2)+"x";
+            drawRocketAndBear(currentMultiplier);
+            if (currentMultiplier >= crashPoint) {
+                clearInterval(rocketInterval);
+                rocketActive = false;
+                bearMouthOpen = true;
+                drawRocketAndBear(crashPoint);
+                document.getElementById('startRocketBtn').disabled = false;
+                document.getElementById('cashoutBtn').disabled = true;
+                document.getElementById('gameStatus').innerHTML = `💥 КРАШ на ${crashPoint.toFixed(2)}x! Ставка сгорела.`;
+                showToast(`💥 Проигрыш, краш на ${crashPoint.toFixed(2)}x`);
+                setTimeout(() => { bearMouthOpen = false; drawRocketAndBear(1);}, 1500);
+            } else {
+                drawRocketAndBear(currentMultiplier);
+            }
+        }, 90);
+    }
+    
+    function cashoutGame() {
+        if (!rocketActive) return;
+        clearInterval(rocketInterval);
+        const win = currentBet * currentMultiplier;
+        showToast(`🏆 Выигрыш ${win.toFixed(3)} TON зачислен на баланс (демо-баланс)`);
+        rocketActive = false;
+        document.getElementById('startRocketBtn').disabled = false;
+        document.getElementById('cashoutBtn').disabled = true;
+        document.getElementById('gameStatus').innerHTML = `✅ Забрано ${win.toFixed(3)} TON`;
+        drawRocketAndBear(currentMultiplier);
+    }
+    
+    // Анимация открытия кейса с реальным NFT дропом (эмуляция через tonapi)
+    async function openCaseWithAnimation(priceTON) {
+        if (!walletAddress) { showToast("Подключите TON кошелёк"); await connectWallet(); return; }
+        // Показываем анимацию
+        const animDiv = document.createElement('div');
+        animDiv.className = 'opening-animation';
+        animDiv.innerHTML = `<div class="nft-reveal"><i class="fa-solid fa-gem" style="font-size:3rem;"></i><h2>Открытие кейса...</h2><div class="spinner"></div></div>`;
+        document.body.appendChild(animDiv);
+        
+        setTimeout(async () => {
+            // Имитация получения NFT: в реальности здесь вызов mint или transfer
+            const mockNFT = {
+                name: `Apex #${Math.floor(Math.random()*9999)}`,
+                imageUrl: `https://picsum.photos/id/${150 + Math.floor(Math.random()*100)}/200/200`,
+                collection: "Apex Relic Case"
+            };
+            animDiv.innerHTML = `<div class="nft-reveal"><img src="${mockNFT.imageUrl}" style="width:150px; border-radius:32px;"><h3>${mockNFT.name}</h3><p>+ добавлен в ваш инвентарь TON</p></div>`;
+            setTimeout(() => {
+                document.body.removeChild(animDiv);
+                showToast(`🎁 Вы получили NFT: ${mockNFT.name}`);
+                if (walletAddress) loadUserNFTs(walletAddress);
+            }, 1800);
+        }, 1200);
+    }
+    
+    // REAL NFT LOAD from TONAPI
+    async function loadUserNFTs(address) {
+        if (!address) return;
+        const container = document.getElementById('nftGrid');
+        container.innerHTML = '<div class="loading">⏳ Загрузка NFT из TON blockchain...</div>';
+        try {
+            const res = await fetch(`https://tonapi.io/v2/accounts/${address}/nfts?limit=30`, {
+                headers: { 'Authorization': `Bearer ${TONAPI_KEY}` }
+            });
+            if(!res.ok) throw new Error('API error');
+            const data = await res.json();
+            const items = data.nft_items || [];
+            if(items.length === 0) { container.innerHTML = '<div>🎨 NFT не найдены, откройте кейс</div>'; return; }
+            container.innerHTML = items.map(nft => {
+                let img = nft.metadata?.image || 'https://picsum.photos/id/26/200/200';
+                if(img?.startsWith('ipfs://')) img = img.replace('ipfs://', 'https://ipfs.io/ipfs/');
+                return `<div class="nft-card"><img src="${img}" onerror="this.src='https://picsum.photos/id/100/200/200'"><div class="nft-info" style="padding:8px"><b>${nft.metadata?.name || 'NFT'}</b></div></div>`;
+            }).join('');
+        } catch(e) { container.innerHTML = `<div>⚠️ Ошибка: проверьте API ключ tonapi.io</div>`; }
+    }
+    
+    // TON CONNECT
+    async function initTonConnect() {
+        connector = new TonConnectSDK.TonConnect({ manifestUrl: 'https://raw.githubusercontent.com/ton-connect/manifest/main/manifest.json' });
+        const saved = localStorage.getItem('ton-wallet');
+        if(saved) {
+            try {
+                await connector.restoreConnection();
+                if(connector.wallet) {
+                    walletAddress = connector.wallet.account.address;
+                    updateWalletUI();
+                    loadUserNFTs(walletAddress);
+                }
+            } catch(e) {}
+        }
+        connector.onStatusChange((wallet) => {
+            if(wallet) { walletAddress = wallet.account.address; localStorage.setItem('ton-wallet','connected'); updateWalletUI(); loadUserNFTs(walletAddress); }
+            else { walletAddress = null; localStorage.removeItem('ton-wallet'); updateWalletUI(); }
+        });
+    }
+    async function connectWallet() {
+        const wallets = await connector.getWallets();
+        if(wallets.length) await connector.connect({ jsBridgeKey: wallets[0].jsBridgeKey });
+    }
+    function updateWalletUI() {
+        document.getElementById('walletStatus').innerText = walletAddress ? `${walletAddress.slice(0,6)}...` : "Подключить";
+        document.getElementById('walletAddressDisplay').innerText = walletAddress || "не подключён";
+    }
+    function showToast(m) { let t=document.getElementById('toast'); t.innerText=m; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2500); }
+    
+    // Telegram Data
+    if(tg.initDataUnsafe?.user) {
+        document.getElementById('tgUserId').innerText = tg.initDataUnsafe.user.id;
+        document.getElementById('tgUsername').innerText = tg.initDataUnsafe.user.username || 'player';
+    }
+    
+    // EVENTS
+    document.getElementById('walletButton').onclick = connectWallet;
+    document.getElementById('startRocketBtn').onclick = startRocketGame;
+    document.getElementById('cashoutBtn').onclick = cashoutGame;
+    document.querySelectorAll('.case-3d').forEach(c => {
+        c.onclick = (e) => { e.stopPropagation(); const price = parseFloat(c.getAttribute('data-case-price')); openCaseWithAnimation(price); };
+    });
+    document.getElementById('copyRefBtn').onclick = () => { navigator.clipboard.writeText("https://t.me/apex_relic_bot?start=ref"); showToast("Рефералка скопирована"); };
+    document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.onclick = () => {
+            let section = btn.getAttribute('data-section');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            btn.classList.add('active');
+            if(section === 'inventory' && walletAddress) loadUserNFTs(walletAddress);
+        };
+    });
+    
+    initCanvas();
+    initTonConnect();
+</script>
+</body>
+</html>
